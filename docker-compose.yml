@@ -23,6 +23,12 @@ services:
       MONGO_INITDB_ROOT_PASSWORD: example
     volumes:
       - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
 
   mongo-express:
     image: mongo-express
@@ -53,10 +59,32 @@ services:
     volumes:
       - rabbitmq-lib:/var/lib/rabbitmq/
       - rabbitmq-log:/var/log/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_running"]
+      interval: 5s
+      timeout: 10s
+      retries: 15
+      start_period: 30s
+
+  worker:
+    build: .
+    restart: unless-stopped
+    command: ["bundle", "exec", "ruby", "workers/orders_worker.rb"]
+    environment:
+      APP_ENV: development
+      MONGODB_URI: "mongodb://root:example@mongo:27017/app?authSource=admin"
+      RABBITMQ_URL: "amqp://kalo:kalo@rabbitmq:5672"
+    depends_on:
+      mongo:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    volumes:
+      - .:/app
 
 configs:
   rabbitmq-plugins:
-    content: "[rabbitmq_management]."
+    content: "[rabbitmq_management,rabbitmq_shovel,rabbitmq_shovel_management]."
 
 volumes:
   mongo-data:
