@@ -1,0 +1,9 @@
+.git
+.gitignore
+.env
+.bundle
+vendor/bundle
+log/
+tmp/
+coverage/
+.DS_Store
