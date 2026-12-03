@@ -9,7 +9,7 @@ class OrderItem
 
   field :product, type: String
   field :quantity, type: Integer
-  field :total, type: BigDecimal
+  field :price, type: BigDecimal
 
   embedded_in :order, inverse_of: :items
 
